@@ -25,16 +25,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 21
+      - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
-          java-version: '21' # 改回稳定的 JDK 21
+          java-version: '25' # 恢复项目要求的 JDK 25
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          # 移除 gradle-version，让 setup-gradle 正常使用项目自带的 Wrapper
+          gradle-version: '9.5.0' # 强制安装兼容 JDK 25 的 Gradle
           build-scan-terms-of-use-url: "https://gradle.com/help/legal-terms-of-use"
           build-scan-terms-of-use-agree: "yes"
           build-scan-publish: false
@@ -64,15 +64,12 @@ jobs:
           echo "keyPassword=${SIGNING_KEY_PASSWORD}" >> keystore.properties
           echo "storePassword=${SIGNING_STORE_PASSWORD}" >> keystore.properties
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
-
       - name: Build Stable Release APK
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # 恢复使用项目自带的 ./gradlew 进行构建
-        run: ./gradlew assembleStableRelease -PVERSION_NAME="${{ inputs.version_tag }}" -PAPP_ID="${{ inputs.app_id }}"
+        # 关键改动：使用 `gradle` 命令，而不是 `./gradlew`
+        run: gradle assembleStableRelease -PVERSION_NAME="${{ inputs.version_tag }}" -PAPP_ID="${{ inputs.app_id }}"
 
       - name: Find and Rename Universal APKs
         id: rename_apk
