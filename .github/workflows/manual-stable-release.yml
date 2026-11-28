@@ -34,6 +34,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
+          # Force a Gradle version that supports JDK 25 (>= 9.1.0), ignoring the wrapper
+          gradle-version: '9.5.0'
           # Accept the terms of use to suppress the caching licensing warning
           build-scan-terms-of-use-url: "https://gradle.com/help/legal-terms-of-use"
           build-scan-terms-of-use-agree: "yes"
@@ -65,22 +67,19 @@ jobs:
           echo "keyPassword=${SIGNING_KEY_PASSWORD}" >> keystore.properties
           echo "storePassword=${SIGNING_STORE_PASSWORD}" >> keystore.properties
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x ./gradlew
-
       - name: Build Stable Release APK
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Explicitly pass the user input to override the dynamic date version in Gradle
-        run: ./gradlew assembleStableRelease -PVERSION_NAME="${{ inputs.version_tag }}" -PAPP_ID="${{ inputs.app_id }}"
+        # Use the `gradle` command installed by setup-gradle (9.5.0) instead of ./gradlew
+        run: gradle assembleStableRelease -PVERSION_NAME="${{ inputs.version_tag }}" -PAPP_ID="${{ inputs.app_id }}"
 
       - name: Find and Rename Universal APKs
         id: rename_apk
         run: |
           PROJECT_NAME="InstallerX-Revived"
           VERSION_TAG="${{ inputs.version_tag }}"
-          
+
           APK_DIR=$(find app/build/outputs/apk -type d | grep -iE '/stable/release$' | head -n 1)
           if [ -z "$APK_DIR" ]; then
             echo "ERROR: Stable APK output directory not found"
